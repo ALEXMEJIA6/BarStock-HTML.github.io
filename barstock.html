@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0a">
+<title>BarStock</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--surface3:#272727;
+  --accent:#c9a84c;--accent2:#e8c97a;--text:#f0ece4;--text2:#8a8478;
+  --text3:#5a5650;--border:rgba(201,168,76,0.15);--border2:rgba(255,255,255,0.06);
+  --danger:#e05252;--success:#4caf7d;--radius:14px;--radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text)}
+
+/* ════════════════════════════════
+   MODO APP (sin ?id)
+   ════════════════════════════════ */
+#app-shell{display:flex;flex-direction:column;height:100%}
+.app-header{padding:env(safe-area-inset-top,0) 20px 0;background:var(--bg);border-bottom:0.5px solid var(--border2);flex-shrink:0;z-index:10}
+.header-inner{display:flex;align-items:center;justify-content:space-between;height:56px}
+.app-logo{display:flex;align-items:center;gap:8px}
+.logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-text{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text);letter-spacing:-.3px}
+.logo-text span{color:var(--accent)}
+.header-actions{display:flex;gap:8px}
+.header-btn{background:var(--surface2);border:0.5px solid var(--border2);border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2)}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--text3);display:inline-block;margin-left:6px;vertical-align:middle;transition:background .3s}
+.sync-dot.syncing{background:var(--accent);animation:pulse 1s infinite}
+.sync-dot.ok{background:var(--success)}
+.sync-dot.error{background:var(--danger)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.scroll-area{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:calc(80px + env(safe-area-inset-bottom,0));-webkit-overflow-scrolling:touch}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;padding:0 16px env(safe-area-inset-bottom,8px);background:var(--bg);border-top:0.5px solid var(--border2);display:flex;z-index:20}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;cursor:pointer;color:var(--text3);font-size:11px;transition:color .15s}
+.nav-item.active{color:var(--accent)}
+.nav-icon{width:22px;height:22px}
+.page{display:none;padding:20px}
+.page.active{display:block}
+.page-title{font-family:'DM Serif Display',serif;font-size:26px;color:var(--text);margin-bottom:4px;letter-spacing:-.5px}
+.page-subtitle{font-size:13px;color:var(--text2);margin-bottom:24px}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius);padding:14px 12px}
+.stat-num{font-family:'DM Serif Display',serif;font-size:28px;color:var(--accent);line-height:1}
+.stat-lbl{font-size:11px;color:var(--text3);margin-top:4px;line-height:1.3}
+.form-group{margin-bottom:16px}
+.form-label{font-size:12px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;display:block}
+.form-input{width:100%;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:14px 16px;font-size:16px;color:var(--text);font-family:'DM Sans',sans-serif;transition:border-color .15s;-webkit-appearance:none;appearance:none}
+.form-input:focus{outline:none;border-color:var(--accent)}
+.form-input::placeholder{color:var(--text3)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8478' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:40px}
+.toggle-wrap{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:14px 16px}
+.toggle-label-txt{font-size:15px;color:var(--text)}
+.toggle{position:relative;width:48px;height:28px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--surface3);border-radius:34px;cursor:pointer;transition:.3s}
+.toggle-slider:before{content:'';position:absolute;width:22px;height:22px;left:3px;bottom:3px;background:var(--text2);border-radius:50%;transition:.3s}
+.toggle input:checked+.toggle-slider{background:var(--accent)}
+.toggle input:checked+.toggle-slider:before{transform:translateX(20px);background:#0a0a0a}
+.btn-primary{width:100%;background:var(--accent);color:#0a0a0a;border:none;border-radius:var(--radius);padding:17px;font-size:16px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:8px;transition:background .15s,transform .1s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary:active{transform:scale(.98);background:var(--accent2)}
+.btn-primary:disabled{opacity:.5;pointer-events:none}
+.btn-secondary{background:var(--surface2);color:var(--text);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:12px 20px;font-size:14px;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-danger{background:rgba(224,82,82,.12);color:var(--danger);border:0.5px solid rgba(224,82,82,.3);border-radius:var(--radius-sm);padding:13px 20px;font-size:14px;font-family:'DM Sans',sans-serif;cursor:pointer;width:100%;margin-top:8px}
+.qr-result{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:24px;margin-top:20px;display:none;flex-direction:column;align-items:center;gap:16px;animation:fadeUp .3s ease}
+.qr-result.visible{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.qr-bottle-tag{background:var(--surface2);border:0.5px solid var(--border);border-radius:100px;padding:8px 16px;font-size:13px;color:var(--accent);font-weight:500;text-align:center}
+.qr-actions{display:flex;gap:10px;width:100%}
+.qr-actions button{flex:1}
+.search-wrap{position:relative;margin-bottom:14px}
+.search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text3)}
+.search-input{width:100%;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:13px 16px 13px 42px;font-size:15px;color:var(--text);font-family:'DM Sans',sans-serif;-webkit-appearance:none}
+.search-input:focus{outline:none;border-color:var(--accent)}
+.search-input::placeholder{color:var(--text3)}
+.filter-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;scrollbar-width:none}
+.filter-chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;background:var(--surface2);border:0.5px solid var(--border2);border-radius:100px;padding:7px 14px;font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s;flex-shrink:0}
+.chip.active{background:var(--accent);color:#0a0a0a;border-color:var(--accent);font-weight:500}
+.bottle-card{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius);padding:16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:border-color .15s;animation:fadeUp .25s ease}
+.bottle-card:active{border-color:var(--accent)}
+.bottle-num-badge{width:46px;height:46px;background:rgba(201,168,76,.1);border:0.5px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:15px;color:var(--accent);flex-shrink:0}
+.bottle-card-info{flex:1;min-width:0}
+.bottle-card-name{font-size:15px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bottle-card-meta{font-size:12px;color:var(--text2);margin-top:3px}
+.status-badge{border-radius:100px;padding:4px 10px;font-size:11px;font-weight:500;flex-shrink:0}
+.badge-llena{background:rgba(76,175,125,.15);color:#4caf7d;border:0.5px solid rgba(76,175,125,.3)}
+.badge-fuera{background:rgba(201,168,76,.15);color:var(--accent);border:0.5px solid var(--border)}
+.badge-vacia{background:rgba(224,82,82,.12);color:var(--danger);border:0.5px solid rgba(224,82,82,.3)}
+.skeleton{background:var(--surface);border-radius:var(--radius);height:74px;margin-bottom:10px;animation:shimmer 1.4s infinite}
+@keyframes shimmer{0%,100%{opacity:.4}50%{opacity:.8}}
+.empty-state{text-align:center;padding:60px 20px}
+.empty-icon{font-size:48px;margin-bottom:16px;opacity:.3}
+.empty-text{font-size:15px;color:var(--text3);line-height:1.6}
+/* drawer */
+.drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50}
+.drawer-overlay.open{display:block}
+.drawer{position:fixed;bottom:0;left:0;right:0;z-index:60;background:var(--surface);border-radius:20px 20px 0 0;padding:0 20px calc(env(safe-area-inset-bottom,0) + 20px);transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.drawer.open{transform:translateY(0)}
+.drawer-handle{width:36px;height:4px;background:var(--surface3);border-radius:2px;margin:12px auto 20px}
+.drawer-title{font-family:'DM Serif Display',serif;font-size:22px;color:var(--text);margin-bottom:6px}
+.drawer-subtitle{font-size:13px;color:var(--text2);margin-bottom:20px}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:0.5px solid var(--border2)}
+.detail-label{font-size:13px;color:var(--text2)}
+.detail-value{font-size:14px;font-weight:500;color:var(--text);text-align:right;max-width:60%}
+.drawer-qr{display:flex;justify-content:center;padding:20px 0}
+.drawer-qr-wrap{background:var(--surface2);border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.section-hd{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin:20px 0 12px}
+/* timeline */
+.timeline{display:flex;flex-direction:column}
+.tl-item{display:flex;gap:12px;padding:12px 0;border-bottom:0.5px solid var(--border2)}
+.tl-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.tl-dot.salida{background:var(--accent)}
+.tl-dot.regreso{background:var(--success)}
+.tl-info{flex:1}
+.tl-tipo{font-size:14px;font-weight:500;color:var(--text)}
+.tl-mesero{font-size:13px;color:var(--text2);margin-top:2px}
+.tl-hora{font-size:12px;color:var(--text3);margin-top:2px}
+
+/* ════════════════════════════════
+   MODO QR (con ?id)
+   ════════════════════════════════ */
+#qr-shell{display:none;min-height:100vh;flex-direction:column}
+.view{display:none;min-height:100vh;padding:env(safe-area-inset-top,24px) 24px 40px;flex-direction:column}
+.view.active{display:flex}
+.loading-wrap{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--text2);font-size:14px}
+.spinner{width:32px;height:32px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* login */
+.login-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:400px;margin:0 auto;width:100%;gap:20px}
+.login-brand{display:flex;align-items:center;gap:10px}
+.bottle-preview{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px 20px}
+.bottle-preview-name{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text);margin-bottom:4px}
+.bottle-preview-meta{font-size:13px;color:var(--text2)}
+.login-title{font-size:22px;font-weight:500;color:var(--text)}
+.login-sub{font-size:14px;color:var(--text2);margin-top:4px}
+.err-msg{font-size:13px;color:var(--danger);display:none}
+.err-msg.show{display:block}
+/* panel header */
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding-top:env(safe-area-inset-top,0);margin-bottom:24px;flex-shrink:0}
+.panel-back{background:var(--surface2);border:0.5px solid var(--border2);border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2)}
+.panel-title{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text);flex:1;text-align:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.role-badge{font-size:11px;padding:4px 12px;border-radius:100px;font-weight:500;flex-shrink:0}
+.role-admin{background:rgba(201,168,76,.15);color:var(--accent);border:0.5px solid var(--border)}
+.role-org{background:rgba(76,175,125,.15);color:var(--success);border:0.5px solid rgba(76,175,125,.3)}
+/* status big */
+.status-big{border-radius:var(--radius);padding:24px;margin-bottom:20px;text-align:center}
+.status-big.llena{background:rgba(76,175,125,.1);border:0.5px solid rgba(76,175,125,.3)}
+.status-big.fuera{background:rgba(201,168,76,.1);border:0.5px solid var(--border)}
+.status-big.vacia{background:rgba(224,82,82,.08);border:0.5px solid rgba(224,82,82,.3)}
+.status-emoji{font-size:40px;margin-bottom:8px}
+.status-label{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:4px}
+.status-label.llena{color:var(--success)}
+.status-label.fuera{color:var(--accent)}
+.status-label.vacia{color:var(--danger)}
+.status-sub{font-size:13px;color:var(--text2)}
+/* info grid */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.info-card{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:12px}
+.info-card-lbl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.info-card-val{font-size:15px;font-weight:500;color:var(--text)}
+/* org card */
+.org-action-card{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.org-action-title{font-size:15px;font-weight:500;color:var(--text);margin-bottom:4px}
+.org-action-sub{font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.5}
+.org-form{display:flex;flex-direction:column;gap:12px}
+.divider{height:0.5px;background:var(--border2);margin:16px 0}
+/* toast */
+.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--success);color:#fff;padding:12px 24px;border-radius:100px;font-size:14px;font-weight:500;z-index:300;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     APP SHELL — modo inventario (sin ?id)
+     ═══════════════════════════════════════════ -->
+<div id="app-shell">
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="app-logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 18 18" fill="none" width="18" height="18">
+            <path d="M6 2h6v2.5c0 .5.2 1 .5 1.3L14 7.5V15a1 1 0 01-1 1H5a1 1 0 01-1-1V7.5L5.5 5.8A2 2 0 006 4.5V2z" stroke="#0a0a0a" stroke-width="1.4" fill="none"/>
+            <path d="M5 9h8M5 12h5" stroke="#0a0a0a" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="logo-text">Bar<span>Stock</span></span>
+        <span class="sync-dot" id="sync-dot"></span>
+      </div>
+      <div class="header-actions">
+        <div class="header-btn" onclick="exportCSV()">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M5 7l3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="header-btn" onclick="loadBotellas()">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M13.5 8A5.5 5.5 0 112.5 5M2.5 2v3h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="scroll-area" id="scroll-area">
+    <!-- HOME -->
+    <div class="page active" id="page-home">
+      <h1 class="page-title">Inventario</h1>
+      <p class="page-subtitle" id="home-date"></p>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num" id="s-total">—</div><div class="stat-lbl">Botellas</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-cajas">—</div><div class="stat-lbl">Cajas</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-marcas">—</div><div class="stat-lbl">Marcas</div></div>
+      </div>
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Marca, número, caja..." oninput="renderHome()">
+      </div>
+      <div class="filter-chips">
+        <div class="chip active" onclick="setFilter(this,'all')">Todos</div>
+        <div class="chip" onclick="setFilter(this,'Tequila')">Tequila</div>
+        <div class="chip" onclick="setFilter(this,'Whisky')">Whisky</div>
+        <div class="chip" onclick="setFilter(this,'Ron')">Ron</div>
+        <div class="chip" onclick="setFilter(this,'Vodka')">Vodka</div>
+        <div class="chip" onclick="setFilter(this,'Mezcal')">Mezcal</div>
+        <div class="chip" onclick="setFilter(this,'Brandy')">Brandy</div>
+        <div class="chip" onclick="setFilter(this,'Ginebra')">Ginebra</div>
+        <div class="chip" onclick="setFilter(this,'Otro')">Otro</div>
+      </div>
+      <div id="bottle-list">
+        <div class="skeleton"></div>
+        <div class="skeleton" style="opacity:.6"></div>
+        <div class="skeleton" style="opacity:.3"></div>
+      </div>
+    </div>
+
+    <!-- REGISTRAR -->
+    <div class="page" id="page-add">
+      <h1 class="page-title">Registrar</h1>
+      <p class="page-subtitle">Nueva botella al inventario</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Núm. botella</label>
+          <input type="number" class="form-input" id="f-num" placeholder="001" min="1" inputmode="numeric">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Núm. caja</label>
+          <input type="number" class="form-input" id="f-caja" placeholder="01" min="1" inputmode="numeric">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Marca</label>
+        <input type="text" class="form-input" id="f-marca" placeholder="ej. Don Julio, Johnnie Walker...">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Tipo</label>
+          <select class="form-input" id="f-tipo">
+            <option>Tequila</option><option>Whisky</option><option>Ron</option>
+            <option>Vodka</option><option>Mezcal</option><option>Brandy</option>
+            <option>Ginebra</option><option>Otro</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tamaño</label>
+          <select class="form-input" id="f-tamano">
+            <option value="200">200 ml</option><option value="375">375 ml</option>
+            <option value="750" selected>750 ml</option><option value="1000">1,000 ml</option>
+            <option value="1750">1,750 ml</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notas (opcional)</label>
+        <input type="text" class="form-input" id="f-notas" placeholder="Año, lote, condición...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Estado inicial</label>
+        <div class="toggle-wrap">
+          <span class="toggle-label-txt" id="toggle-txt">Botella llena ✓</span>
+          <label class="toggle">
+            <input type="checkbox" id="f-llena" checked onchange="document.getElementById('toggle-txt').textContent=this.checked?'Botella llena ✓':'Botella vacía'">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-registrar" onclick="registrar()">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="2" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="2" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="10" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="11" width="2" height="2" fill="currentColor"/><rect x="15" y="11" width="2" height="2" fill="currentColor"/><rect x="11" y="15" width="2" height="2" fill="currentColor"/><rect x="15" y="15" width="2" height="2" fill="currentColor"/></svg>
+        Generar QR y registrar
+      </button>
+      <div class="qr-result" id="qr-result">
+        <div class="qr-bottle-tag" id="qr-tag"></div>
+        <div id="qr-canvas"></div>
+        <p style="font-size:12px;color:var(--text3);text-align:center">El QR abre esta misma app en modo seguimiento</p>
+        <div class="qr-actions">
+          <button class="btn-secondary" onclick="downloadQR()" style="flex:1">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 2v7M4.5 6.5l3 3 3-3M2.5 12.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Descargar
+          </button>
+          <button class="btn-secondary" onclick="limpiarForm()" style="flex:1">Nuevo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="goPage('home')">
+      <svg class="nav-icon" viewBox="0 0 22 22" fill="none"><path d="M3 9.5L11 3l8 6.5V19a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 20v-7h6v7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      Inicio
+    </div>
+    <div class="nav-item" id="nav-add" onclick="goPage('add')">
+      <svg class="nav-icon" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M11 7v8M7 11h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Registrar
+    </div>
+  </nav>
+
+  <!-- DETAIL DRAWER -->
+  <div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+  <div class="drawer" id="drawer">
+    <div class="drawer-handle"></div>
+    <div class="drawer-title" id="d-title"></div>
+    <div class="drawer-subtitle" id="d-subtitle"></div>
+    <div class="drawer-qr">
+      <div class="drawer-qr-wrap">
+        <div id="d-qr"></div>
+        <p style="font-size:11px;color:var(--text3)">Escanea para acceder al seguimiento</p>
+      </div>
+    </div>
+    <div id="d-details"></div>
+    <div class="section-hd">Movimientos</div>
+    <div id="d-movimientos"><p style="font-size:13px;color:var(--text3)">Cargando...</p></div>
+    <div style="height:16px"></div>
+    <button class="btn-secondary" onclick="downloadDrawerQR()" style="width:100%">
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 2v7M4.5 6.5l3 3 3-3M2.5 12.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Descargar QR
+    </button>
+    <button class="btn-danger" id="d-delete-btn">Eliminar botella</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     QR SHELL — modo seguimiento (con ?id)
+     ═══════════════════════════════════════════ -->
+<div id="qr-shell">
+
+  <!-- LOADING -->
+  <div class="view active" id="view-loading">
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <span>Cargando botella...</span>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="view" id="view-login">
+    <div class="login-wrap">
+      <div>
+        <div class="login-brand">
+          <div class="logo-icon">
+            <svg viewBox="0 0 18 18" fill="none" width="18" height="18">
+              <path d="M6 2h6v2.5c0 .5.2 1 .5 1.3L14 7.5V15a1 1 0 01-1 1H5a1 1 0 01-1-1V7.5L5.5 5.8A2 2 0 006 4.5V2z" stroke="#0a0a0a" stroke-width="1.4"/>
+              <path d="M5 9h8M5 12h5" stroke="#0a0a0a" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="logo-text" style="font-size:22px">Bar<span>Stock</span></span>
+        </div>
+      </div>
+      <div class="bottle-preview">
+        <div class="bottle-preview-name" id="login-bottle-name">—</div>
+        <div class="bottle-preview-meta" id="login-bottle-meta"></div>
+      </div>
+      <div>
+        <div class="login-title">Acceso requerido</div>
+        <div class="login-sub">Ingresa tus credenciales para continuar</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Usuario</label>
+          <input type="text" class="form-input" id="l-user" placeholder="Usuario" autocomplete="off" autocapitalize="off">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Contraseña</label>
+          <input type="password" class="form-input" id="l-pass" placeholder="Contraseña" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+        <div class="err-msg" id="l-err">Usuario o contraseña incorrectos</div>
+        <button class="btn-primary" style="margin:0" onclick="doLogin()">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="view" id="view-admin">
+    <div class="panel-header">
+      <div class="panel-back" onclick="qrLogout()">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <span class="panel-title" id="a-title"></span>
+      <span class="role-badge role-admin">Admin</span>
+    </div>
+    <div class="status-big" id="a-status-card">
+      <div class="status-emoji" id="a-emoji"></div>
+      <div class="status-label" id="a-label"></div>
+      <div class="status-sub" id="a-sub"></div>
+    </div>
+    <div class="info-grid" id="a-grid"></div>
+    <div class="divider"></div>
+    <div class="section-hd" style="margin-top:0">Datos de registro</div>
+    <div id="a-reg"></div>
+    <div class="section-hd">Historial de movimientos</div>
+    <div id="a-timeline"></div>
+    <div style="height:32px"></div>
+  </div>
+
+  <!-- ORG -->
+  <div class="view" id="view-org">
+    <div class="panel-header">
+      <div class="panel-back" onclick="qrLogout()">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <span class="panel-title" id="o-title"></span>
+      <span class="role-badge role-org">Org</span>
+    </div>
+    <div class="status-big" id="o-status-card">
+      <div class="status-emoji" id="o-emoji"></div>
+      <div class="status-label" id="o-label"></div>
+      <div class="status-sub" id="o-sub"></div>
+    </div>
+    <div class="org-action-card" id="org-salida" style="display:none">
+      <div class="org-action-title">Registrar entrega a mesero</div>
+      <div class="org-action-sub">Registra a qué mesero se le entrega esta botella llena.</div>
+      <div class="org-form">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Nombre del mesero</label>
+          <input type="text" class="form-input" id="o-mesero" placeholder="Nombre del mesero">
+        </div>
+        <button class="btn-primary" style="margin:0" id="btn-salida" onclick="registrarSalida()">Confirmar entrega llena</button>
+      </div>
+    </div>
+    <div class="org-action-card" id="org-regreso" style="display:none">
+      <div class="org-action-title">Registrar regreso de botella</div>
+      <div class="org-action-sub" id="org-regreso-sub">Confirma que la botella regresó vacía.</div>
+      <button class="btn-danger" style="margin-top:0" id="btn-regreso" onclick="registrarRegreso()">Confirmar regreso vacía</button>
+    </div>
+    <div id="org-done" style="display:none;text-align:center;padding:24px 0;color:var(--text3);font-size:14px;line-height:1.7">
+      Esta botella completó su ciclo.<br>Fue entregada y regresó vacía.
+    </div>
+    <div class="section-hd">Historial de movimientos</div>
+    <div id="o-timeline"></div>
+    <div style="height:32px"></div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="view" id="view-error">
+    <div class="loading-wrap">
+      <div style="font-size:48px">⚠️</div>
+      <span style="color:var(--danger);font-size:16px">Botella no encontrada</span>
+      <span style="color:var(--text3);font-size:13px;text-align:center">Verifica que el QR sea válido.</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST global -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* ══════════════════════════════════════
+   CONFIG SUPABASE
+   ══════════════════════════════════════ */
+const SB_URL='https://bqgxufztvfbesmbbarxs.supabase.co';
+const SB_KEY='sb_publishable_Tlw5Az4Y3cEWkwcwfkbFsw_hqKUswMG';
+const H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
+const CREDS={Admin:'EyA',Org:'Org'};
+
+async function sbGet(table,qs=''){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}?${qs}&select=*`,{headers:H});
+  if(!r.ok)throw new Error(await r.text());return r.json();
+}
+async function sbInsert(table,d){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}`,{method:'POST',headers:{...H,'Prefer':'return=representation'},body:JSON.stringify(d)});
+  if(!r.ok)throw new Error(await r.text());return r.json();
+}
+async function sbPatch(table,id,d){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}?id=eq.${id}`,{method:'PATCH',headers:{...H,'Prefer':'return=representation'},body:JSON.stringify(d)});
+  if(!r.ok)throw new Error(await r.text());return r.json();
+}
+async function sbDelete(table,id){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}?id=eq.${id}`,{method:'DELETE',headers:H});
+  if(!r.ok)throw new Error(await r.text());
+}
+
+function nowHora(){return new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function nowFecha(){return new Date().toLocaleDateString('es-MX')}
+function selfURL(){return window.location.href.split('?')[0]}
+
+/* ══════════════════════════════════════
+   ROUTER — decide modo al cargar
+   ══════════════════════════════════════ */
+const urlParams=new URLSearchParams(window.location.search);
+const QR_ID=urlParams.get('id');
+
+if(QR_ID){
+  // Modo QR: ocultar app-shell, mostrar qr-shell
+  document.getElementById('app-shell').style.display='none';
+  document.getElementById('qr-shell').style.display='flex';
+  document.getElementById('qr-shell').style.flexDirection='column';
+  initQR();
+} else {
+  // Modo app normal
+  document.getElementById('qr-shell').style.display='none';
+  initApp();
+}
+
+/* ══════════════════════════════════════
+   MODO APP
+   ══════════════════════════════════════ */
+let botellas=[],activeFilter='all',currentDetailId=null;
+
+function initApp(){
+  document.getElementById('home-date').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  loadBotellas();
+}
+function setSyncDot(s){document.getElementById('sync-dot').className='sync-dot '+s}
+async function loadBotellas(){
+  setSyncDot('syncing');
+  try{botellas=await sbGet('botellas','order=num.asc');setSyncDot('ok');renderHome();}
+  catch(e){setSyncDot('error');showToast('Error al conectar','#e05252');
+    document.getElementById('bottle-list').innerHTML=`<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-text">Sin conexión.</div></div>`;}
+}
+function goPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+  document.getElementById('scroll-area').scrollTop=0;
+  if(p==='home')renderHome();
+}
+function setFilter(el,f){
+  activeFilter=f;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');renderHome();
+}
+function renderHome(){
+  const q=(document.getElementById('search-input').value||'').toLowerCase();
+  const list=botellas.filter(b=>{
+    const mq=!q||b.marca.toLowerCase().includes(q)||String(b.num).includes(q)||String(b.caja).includes(q)||b.tipo.toLowerCase().includes(q);
+    return mq&&(activeFilter==='all'||b.tipo===activeFilter);
+  });
+  document.getElementById('s-total').textContent=botellas.length;
+  document.getElementById('s-cajas').textContent=new Set(botellas.map(b=>b.caja)).size;
+  document.getElementById('s-marcas').textContent=new Set(botellas.map(b=>b.marca.toLowerCase())).size;
+  const c=document.getElementById('bottle-list');
+  if(!list.length){c.innerHTML=`<div class="empty-state"><div class="empty-icon">🍾</div><div class="empty-text">${botellas.length?'Sin resultados':'Aún no hay botellas.<br>Toca + para agregar.'}</div></div>`;return;}
+  c.innerHTML=list.map(b=>{
+    let bc,bt;
+    if(b.en_servicio){bc='badge-fuera';bt='En servicio';}
+    else if(b.llena!==false){bc='badge-llena';bt='Llena';}
+    else{bc='badge-vacia';bt='Vacía';}
+    return `<div class="bottle-card" onclick="showDetail(${b.id})">
+      <div class="bottle-num-badge">${String(b.num).padStart(3,'0')}</div>
+      <div class="bottle-card-info">
+        <div class="bottle-card-name">${b.marca}</div>
+        <div class="bottle-card-meta">${b.tipo} · Caja ${b.caja} · ${b.hora||''} ${b.fecha||''}</div>
+      </div>
+      <span class="status-badge ${bc}">${bt}</span>
+    </div>`;
+  }).join('');
+}
+async function registrar(){
+  const num=document.getElementById('f-num').value.trim();
+  const caja=document.getElementById('f-caja').value.trim();
+  const marca=document.getElementById('f-marca').value.trim();
+  const tipo=document.getElementById('f-tipo').value;
+  const tamano=document.getElementById('f-tamano').value;
+  const notas=document.getElementById('f-notas').value.trim();
+  const llena=document.getElementById('f-llena').checked;
+  if(!num||!marca||!caja){showToast('Completa número, marca y caja','#e05252');return;}
+  const btn=document.getElementById('btn-registrar');
+  btn.disabled=true;btn.textContent='Guardando...';setSyncDot('syncing');
+  try{
+    const hora=nowHora(),fecha=nowFecha();
+    const [ins]=await sbInsert('botellas',{num,caja,marca,tipo,tamano,notas,llena,en_servicio:false,hora,fecha});
+    botellas.push(ins);setSyncDot('ok');
+    // QR apunta a este mismo archivo con ?id=X
+    const qrData=selfURL()+'?id='+ins.id;
+    document.getElementById('qr-canvas').innerHTML='';
+    new QRCode(document.getElementById('qr-canvas'),{text:qrData,width:200,height:200,colorDark:'#0a0a0a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+    document.getElementById('qr-tag').textContent=`#${String(num).padStart(3,'0')} · ${marca} · ${tamano}ml · Caja ${caja}`;
+    document.getElementById('qr-result').classList.add('visible');
+    document.getElementById('scroll-area').scrollTop=9999;
+    showToast('✓ Guardado en Supabase');
+  }catch(e){setSyncDot('error');showToast('Error: '+e.message,'#e05252');}
+  finally{
+    btn.disabled=false;
+    btn.innerHTML='<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="2" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="2" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="10" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="11" width="2" height="2" fill="currentColor"/><rect x="15" y="11" width="2" height="2" fill="currentColor"/><rect x="11" y="15" width="2" height="2" fill="currentColor"/><rect x="15" y="15" width="2" height="2" fill="currentColor"/></svg> Generar QR y registrar';
+  }
+}
+function downloadQR(){
+  const canvas=document.querySelector('#qr-canvas canvas');if(!canvas)return;
+  const b=botellas[botellas.length-1];
+  const a=document.createElement('a');
+  a.href=canvas.toDataURL('image/png');
+  a.download=`QR_${String(b.num).padStart(3,'0')}_${b.marca.replace(/\s/g,'_')}_Caja${b.caja}.png`;a.click();
+}
+function limpiarForm(){
+  ['f-num','f-caja','f-marca','f-notas'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-llena').checked=true;
+  document.getElementById('toggle-txt').textContent='Botella llena ✓';
+  document.getElementById('qr-result').classList.remove('visible');
+  document.getElementById('qr-canvas').innerHTML='';
+}
+async function showDetail(id){
+  const b=botellas.find(x=>x.id===id);if(!b)return;
+  currentDetailId=id;
+  document.getElementById('d-title').textContent=b.marca;
+  document.getElementById('d-subtitle').textContent=`${b.tipo} · ${b.tamano} ml · #${String(b.num).padStart(3,'0')}`;
+  document.getElementById('d-qr').innerHTML='';
+  const qrData=selfURL()+'?id='+id;
+  setTimeout(()=>new QRCode(document.getElementById('d-qr'),{text:qrData,width:160,height:160,colorDark:'#0a0a0a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}),50);
+  let estadoText;
+  if(b.en_servicio)estadoText='🟡 En servicio';
+  else if(b.llena!==false)estadoText='🟢 Llena';
+  else estadoText='🔴 Vacía';
+  document.getElementById('d-details').innerHTML=[
+    ['Número',`#${String(b.num).padStart(3,'0')}`],
+    ['Caja',b.caja],['Marca',b.marca],['Tipo',b.tipo],
+    ['Tamaño',`${b.tamano} ml`],
+    ['Hora de registro',b.hora||'—'],
+    ['Fecha de registro',b.fecha||'—'],
+    ['Estado',estadoText],
+    ...(b.notas?[['Notas',b.notas]]:[]),
+  ].map(([l,v])=>`<div class="detail-row"><span class="detail-label">${l}</span><span class="detail-value">${v}</span></div>`).join('');
+  document.getElementById('d-movimientos').innerHTML='<p style="font-size:13px;color:var(--text3)">Cargando...</p>';
+  try{
+    const movs=await sbGet('movimientos',`botella_id=eq.${id}&order=created_at.asc`);
+    document.getElementById('d-movimientos').innerHTML=movs.length
+      ?'<div class="timeline">'+movs.map(m=>`
+          <div class="tl-item">
+            <div class="tl-dot ${m.tipo==='salida_llena'?'salida':'regreso'}"></div>
+            <div class="tl-info">
+              <div class="tl-tipo">${m.tipo==='salida_llena'?'🟡 Salida llena':'🟢 Regreso vacía'}</div>
+              <div class="tl-mesero">Mesero: ${m.mesero}</div>
+              <div class="tl-hora">${m.fecha_texto||''} · ${m.hora_texto||''}</div>
+            </div>
+          </div>`).join('')+'</div>'
+      :'<p style="font-size:13px;color:var(--text3);padding:8px 0">Sin movimientos aún.</p>';
+  }catch(e){document.getElementById('d-movimientos').innerHTML='<p style="font-size:13px;color:var(--danger)">Error al cargar.</p>';}
+  document.getElementById('d-delete-btn').onclick=async()=>{
+    if(!confirm('¿Eliminar esta botella?'))return;
+    try{await sbDelete('botellas',id);botellas=botellas.filter(x=>x.id!==id);closeDrawer();renderHome();showToast('Botella eliminada');}
+    catch(e){showToast('Error al eliminar','#e05252');}
+  };
+  document.getElementById('drawer-overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('drawer-overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+}
+function downloadDrawerQR(){
+  const canvas=document.querySelector('#d-qr canvas');if(!canvas||!currentDetailId)return;
+  const b=botellas.find(x=>x.id===currentDetailId);if(!b)return;
+  const a=document.createElement('a');
+  a.href=canvas.toDataURL('image/png');
+  a.download=`QR_${String(b.num).padStart(3,'0')}_${b.marca.replace(/\s/g,'_')}_Caja${b.caja}.png`;a.click();
+}
+function exportCSV(){
+  if(!botellas.length){showToast('No hay datos','#e05252');return;}
+  const rows=[['ID','Número','Caja','Marca','Tipo','Tamaño(ml)','Hora','Fecha','Llena','En servicio','Notas'],
+    ...botellas.map(b=>[b.id,b.num,b.caja,`"${b.marca}"`,b.tipo,b.tamano,b.hora||'',b.fecha||'',b.llena,b.en_servicio,`"${b.notas||''}"`])
+  ].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(rows);
+  a.download=`inventario_${nowFecha().replace(/\//g,'-')}.csv`;a.click();showToast('✓ CSV exportado');
+}
+
+/* ══════════════════════════════════════
+   MODO QR
+   ══════════════════════════════════════ */
+let qrBottle=null,qrMovs=[],qrRole=null;
+
+function showView(v){
+  document.querySelectorAll('#qr-shell .view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+}
+async function initQR(){
+  try{
+    const rows=await sbGet('botellas',`id=eq.${QR_ID}`);
+    if(!rows||!rows.length){showView('error');return;}
+    qrBottle=rows[0];
+    qrMovs=await sbGet('movimientos',`botella_id=eq.${QR_ID}&order=created_at.asc`);
+    document.getElementById('login-bottle-name').textContent=qrBottle.marca;
+    document.getElementById('login-bottle-meta').textContent=`#${String(qrBottle.num).padStart(3,'0')} · ${qrBottle.tipo} · ${qrBottle.tamano}ml · Caja ${qrBottle.caja}`;
+    showView('login');
+  }catch(e){showView('error');}
+}
+function doLogin(){
+  const user=document.getElementById('l-user').value.trim();
+  const pass=document.getElementById('l-pass').value.trim();
+  const err=document.getElementById('l-err');
+  err.classList.remove('show');
+  if(CREDS[user]&&CREDS[user]===pass){
+    qrRole=user;
+    user==='Admin'?openAdmin():openOrg();
+  }else{err.classList.add('show');document.getElementById('l-pass').value='';}
+}
+function qrLogout(){
+  qrRole=null;
+  document.getElementById('l-user').value='';
+  document.getElementById('l-pass').value='';
+  document.getElementById('l-err').classList.remove('show');
+  showView('login');
+}
+function getEstado(){
+  if(qrBottle.en_servicio)return 'fuera';
+  if(qrBottle.llena===false)return 'vacia';
+  return 'llena';
+}
+function renderStatusBig(prefix){
+  const e=getEstado();
+  const card=document.getElementById(prefix+'-status-card');
+  card.className='status-big '+e;
+  const lbl=document.getElementById(prefix+'-label');
+  lbl.className='status-label '+e;
+  const emoji=document.getElementById(prefix+'-emoji');
+  const sub=document.getElementById(prefix+'-sub');
+  if(e==='llena'){emoji.textContent='🟢';lbl.textContent='Botella llena';sub.textContent='Lista para ser entregada';}
+  else if(e==='fuera'){
+    emoji.textContent='🟡';lbl.textContent='En servicio';
+    const last=[...qrMovs].reverse().find(m=>m.tipo==='salida_llena');
+    sub.textContent=last?`Entregada a ${last.mesero} · ${last.hora_texto}`:'Fuera del almacén';
+  }else{emoji.textContent='🔴';lbl.textContent='Botella vacía';sub.textContent='Regresó vacía del servicio';}
+}
+function renderTimelineQR(containerId){
+  const c=document.getElementById(containerId);
+  if(!qrMovs.length){c.innerHTML='<p style="font-size:13px;color:var(--text3);padding:8px 0">Sin movimientos registrados.</p>';return;}
+  c.innerHTML='<div class="timeline">'+qrMovs.map(m=>`
+    <div class="tl-item">
+      <div class="tl-dot ${m.tipo==='salida_llena'?'salida':'regreso'}"></div>
+      <div class="tl-info">
+        <div class="tl-tipo">${m.tipo==='salida_llena'?'🟡 Salida llena':'🟢 Regreso vacía'}</div>
+        <div class="tl-mesero">Mesero: ${m.mesero}</div>
+        <div class="tl-hora">${m.fecha_texto||''} · ${m.hora_texto||''}</div>
+      </div>
+    </div>`).join('')+'</div>';
+}
+function openAdmin(){
+  document.getElementById('a-title').textContent=qrBottle.marca;
+  renderStatusBig('a');
+  document.getElementById('a-grid').innerHTML=[
+    ['Número',`#${String(qrBottle.num).padStart(3,'0')}`],
+    ['Caja',qrBottle.caja],
+    ['Tipo',qrBottle.tipo],
+    ['Tamaño',`${qrBottle.tamano} ml`],
+  ].map(([l,v])=>`<div class="info-card"><div class="info-card-lbl">${l}</div><div class="info-card-val">${v}</div></div>`).join('');
+  document.getElementById('a-reg').innerHTML=[
+    ['Hora de registro',qrBottle.hora||'—'],
+    ['Fecha de registro',qrBottle.fecha||'—'],
+    ...(qrBottle.notas?[['Notas',qrBottle.notas]]:[]),
+  ].map(([l,v])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:0.5px solid var(--border2)"><span style="font-size:13px;color:var(--text2)">${l}</span><span style="font-size:14px;font-weight:500;color:var(--text)">${v}</span></div>`).join('');
+  renderTimelineQR('a-timeline');
+  showView('admin');
+}
+function openOrg(){
+  document.getElementById('o-title').textContent=qrBottle.marca;
+  renderStatusBig('o');
+  renderTimelineQR('o-timeline');
+  const estado=getEstado();
+  document.getElementById('org-salida').style.display='none';
+  document.getElementById('org-regreso').style.display='none';
+  document.getElementById('org-done').style.display='none';
+  if(estado==='llena'){
+    document.getElementById('org-salida').style.display='block';
+  }else if(estado==='fuera'){
+    const last=[...qrMovs].reverse().find(m=>m.tipo==='salida_llena');
+    if(last)document.getElementById('org-regreso-sub').textContent=`Entregada a ${last.mesero}. Confirma que regresó vacía.`;
+    document.getElementById('org-regreso').style.display='block';
+  }else{
+    document.getElementById('org-done').style.display='block';
+  }
+  showView('org');
+}
+async function registrarSalida(){
+  const mesero=document.getElementById('o-mesero').value.trim();
+  if(!mesero){showToast('Escribe el nombre del mesero','#e05252');return;}
+  const btn=document.getElementById('btn-salida');
+  btn.disabled=true;btn.textContent='Registrando...';
+  try{
+    const hora=nowHora(),fecha=nowFecha();
+    await sbInsert('movimientos',{botella_id:parseInt(QR_ID),mesero,tipo:'salida_llena',fecha_texto:fecha,hora_texto:hora});
+    await sbPatch('botellas',parseInt(QR_ID),{en_servicio:true,llena:true});
+    qrBottle.en_servicio=true;
+    qrMovs=await sbGet('movimientos',`botella_id=eq.${QR_ID}&order=created_at.asc`);
+    document.getElementById('o-mesero').value='';
+    showToast('✓ Salida registrada');
+    openOrg();
+  }catch(e){showToast('Error: '+e.message,'#e05252');}
+  finally{btn.disabled=false;btn.textContent='Confirmar entrega llena';}
+}
+async function registrarRegreso(){
+  const btn=document.getElementById('btn-regreso');
+  btn.disabled=true;btn.textContent='Registrando...';
+  try{
+    const hora=nowHora(),fecha=nowFecha();
+    const last=[...qrMovs].reverse().find(m=>m.tipo==='salida_llena');
+    const mesero=last?last.mesero:'—';
+    await sbInsert('movimientos',{botella_id:parseInt(QR_ID),mesero,tipo:'regreso_vacia',fecha_texto:fecha,hora_texto:hora});
+    await sbPatch('botellas',parseInt(QR_ID),{en_servicio:false,llena:false});
+    qrBottle.en_servicio=false;qrBottle.llena=false;
+    qrMovs=await sbGet('movimientos',`botella_id=eq.${QR_ID}&order=created_at.asc`);
+    showToast('✓ Regreso vacía registrado');
+    openOrg();
+  }catch(e){showToast('Error: '+e.message,'#e05252');}
+  finally{btn.disabled=false;btn.textContent='Confirmar regreso vacía';}
+}
+
+/* ══════════════════════════════════════
+   TOAST GLOBAL
+   ══════════════════════════════════════ */
+function showToast(msg,color='#4caf7d'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=color;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>
